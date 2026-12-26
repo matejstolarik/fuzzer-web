@@ -1,0 +1,44 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: matejstolarik/eventapp   # public, no secret needed
+          ref: main
+          sparse-checkout: |
+            landing
+            docs/legal
+            docs/design/web
+            docs/design/brand/fuzzer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python landing/build.py "$GITHUB_WORKSPACE/out"
+      - uses: actions/configure-pages@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+      - id: deploy
+        uses: actions/deploy-pages@v4
